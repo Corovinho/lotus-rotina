@@ -1,0 +1,18 @@
+{
+  "name": "Lótus — Rotina, Saúde & Treino",
+  "short_name": "Lótus",
+  "description": "Seu espaço pessoal de constância, hidratação, remédios, refeições e treino.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#1E4D3B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./lotus-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

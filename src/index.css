@@ -1,0 +1,350 @@
+:root {
+  --bg: #FAF7F0;
+  --bg-elevated: #FFFFFF;
+  --bg-soft: #F1EDE2;
+  --bg-lily: #E8F0E9;
+  --border: #E4DFD1;
+  --border-gold: rgba(184, 139, 40, 0.35);
+
+  --text: #1B241F;
+  --text-muted: #5C6860;
+  --text-inverse: #FAF7F0;
+
+  --emerald: #1E4D3B;
+  --emerald-hover: #27624B;
+  --emerald-soft: rgba(30, 77, 59, 0.1);
+
+  --gold: #B88B28;
+  --gold-bright: #D4A843;
+  --gold-soft: rgba(184, 139, 40, 0.14);
+
+  --water: #2B7A78;
+  --water-soft: rgba(43, 122, 120, 0.12);
+
+  --danger: #B84A39;
+  --danger-soft: rgba(184, 74, 57, 0.12);
+
+  --shadow-sm: 0 2px 10px rgba(27, 36, 31, 0.04);
+  --shadow-md: 0 8px 24px rgba(27, 36, 31, 0.07);
+
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+}
+
+[data-theme='dark'] {
+  --bg: #0E1612;
+  --bg-elevated: #16221C;
+  --bg-soft: #1C2B23;
+  --bg-lily: #1B3026;
+  --border: #26392F;
+  --border-gold: rgba(223, 185, 88, 0.3);
+
+  --text: #F3EFE6;
+  --text-muted: #98A79D;
+  --text-inverse: #0E1612;
+
+  --emerald: #5BA882;
+  --emerald-hover: #6EBC95;
+  --emerald-soft: rgba(91, 168, 130, 0.14);
+
+  --gold: #DFB958;
+  --gold-bright: #ECCB72;
+  --gold-soft: rgba(223, 185, 88, 0.14);
+
+  --water: #56B4B0;
+  --water-soft: rgba(86, 180, 176, 0.14);
+
+  --danger: #E07A68;
+  --danger-soft: rgba(224, 122, 104, 0.14);
+
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.font-serif {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  background-color: var(--bg);
+}
+
+@media (min-width: 520px) {
+  body {
+    background-color: var(--bg-soft);
+  }
+  .app-shell {
+    box-shadow: var(--shadow-md);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+}
+
+.app-main {
+  flex: 1;
+  padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Cards */
+.card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-lily {
+  background: linear-gradient(145deg, var(--bg-elevated) 0%, var(--bg-lily) 100%);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+  user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--emerald);
+  color: var(--text-inverse);
+}
+
+.btn-primary:hover {
+  background: var(--emerald-hover);
+}
+
+.btn-gold {
+  background: var(--gold-soft);
+  color: var(--gold);
+  border-color: var(--border-gold);
+}
+
+.btn-soft {
+  background: var(--bg-soft);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.btn-water {
+  background: var(--water-soft);
+  color: var(--water);
+  border-color: rgba(43, 122, 120, 0.25);
+}
+
+.btn-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
+}
+
+/* Inputs */
+.input,
+.select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input:focus,
+.select:focus {
+  border-color: var(--emerald);
+}
+
+/* Bottom Navigation */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  padding: 6px 10px calc(8px + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  z-index: 40;
+  backdrop-filter: blur(12px);
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.nav-item.active {
+  color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+/* Segmented control */
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--bg-soft);
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  gap: 4px;
+}
+
+.segmented-btn {
+  min-height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.segmented-btn.active {
+  background: var(--bg-elevated);
+  color: var(--emerald);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Subtle Art Deco divider */
+.deco-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.deco-divider::before,
+.deco-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-gold);
+}
+
+/* Animations */
+@keyframes lotusBloom {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-bloom {
+  animation: lotusBloom 0.6s ease-out;
+}
