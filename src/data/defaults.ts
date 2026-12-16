@@ -11,7 +11,16 @@ export const DEFAULT_SETTINGS: AppSettings = {
     endTime: '22:00',
     intervalMinutes: 90,
   },
-  medications: [],
+  medications: [
+    {
+      id: 'med-anticoncepcional',
+      name: 'Anticoncepcional',
+      dose: '1 comprimido',
+      notes: 'Todos os dias no mesmo horário',
+      times: ['20:00'],
+      active: true,
+    },
+  ],
   meals: [
     { id: 'meal-cafe', name: 'Café da manhã', time: '08:00', enabled: true },
     { id: 'meal-almoco', name: 'Almoço', time: '12:30', enabled: true },
@@ -147,7 +156,7 @@ export function createEmptyDailyLog(dateKey: string): DailyLog {
 }
 
 export const INITIAL_APP_DATA: AppData = {
-  version: 1,
+  version: 2,
   settings: DEFAULT_SETTINGS,
   logs: {},
 };

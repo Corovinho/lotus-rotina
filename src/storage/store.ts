@@ -22,11 +22,21 @@ export function loadAppData(): AppData {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_APP_DATA;
     const parsed = JSON.parse(raw) as Partial<AppData>;
+    const existingMeds = parsed.settings?.medications || [];
+    const needsAnticoncepcionalMigration =
+      (parsed.version ?? 1) < 2 &&
+      !existingMeds.some((m) => m.id === 'med-anticoncepcional');
+
+    const mergedMeds = needsAnticoncepcionalMigration
+      ? [...DEFAULT_SETTINGS.medications, ...existingMeds]
+      : existingMeds;
+
     return {
-      version: 1,
+      version: 2,
       settings: {
         ...DEFAULT_SETTINGS,
         ...(parsed.settings || {}),
+        medications: mergedMeds,
         waterReminder: {
           ...DEFAULT_SETTINGS.waterReminder,
           ...(parsed.settings?.waterReminder || {}),
