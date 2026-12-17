@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
   Bell,
   CalendarDays,
-  Check,
   Dumbbell,
   HeartPulse,
   Home,
   Moon,
+  RefreshCw,
   Sun,
   X,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import {
   loadAppData,
   saveAppData,
 } from './storage/store';
+import { fetchCloudState, pushCloudState } from './storage/cloudSync';
 import { formatDateHeaderPt, timeToMinutes, toDateKey } from './utils/date';
 import { playGentleChime } from './utils/sound';
 import { sendBrowserNotification } from './utils/notifications';
@@ -39,8 +41,13 @@ export function App() {
   const [healthSubTab, setHealthSubTab] = useState<'water' | 'meds' | 'meals'>('water');
   const [liveAlert, setLiveAlert] = useState<ActiveReminder | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'syncing' | 'synced' | 'offline'>('syncing');
 
   const firedAlertsRef = useRef<Set<string>>(new Set());
+  const lastLocalWriteRef = useRef<number>(0);
+  const pushTimeoutRef = useRef<number | null>(null);
+  const dataRef = useRef<AppData>(data);
+  dataRef.current = data;
 
   const todayKey = toDateKey();
   const todayLog = getOrCreateLog(data, todayKey);
@@ -50,6 +57,81 @@ export function App() {
   useEffect(() => {
     saveAppData(data);
   }, [data]);
+
+  const scheduleCloudPush = (nextData: AppData) => {
+    lastLocalWriteRef.current = Date.now();
+    setSyncStatus('syncing');
+    if (pushTimeoutRef.current) window.clearTimeout(pushTimeoutRef.current);
+    pushTimeoutRef.current = window.setTimeout(async () => {
+      const res = await pushCloudState(nextData);
+      setSyncStatus(res.ok ? 'synced' : 'offline');
+    }, 250);
+  };
+
+  const applyLocalChange = (updater: (prev: AppData) => AppData) => {
+    setData((prev) => {
+      const next = {
+        ...updater(prev),
+        updatedAt: Date.now(),
+      };
+      scheduleCloudPush(next);
+      return next;
+    });
+  };
+
+  const pullFromCloud = async (isInitial = false) => {
+    const res = await fetchCloudState();
+    if (!res.ok) {
+      setSyncStatus('offline');
+      return;
+    }
+
+    if (!res.data) {
+      if (isInitial) {
+        const seeded = { ...dataRef.current, updatedAt: Date.now() };
+        const pushRes = await pushCloudState(seeded);
+        setSyncStatus(pushRes.ok ? 'synced' : 'offline');
+      } else {
+        setSyncStatus('synced');
+      }
+      return;
+    }
+
+    // Do not overwrite recent in-flight local edits
+    if (!isInitial && Date.now() - lastLocalWriteRef.current < 1500) {
+      setSyncStatus('synced');
+      return;
+    }
+
+    const cloudUpdated = res.data.updatedAt ?? 0;
+    const localUpdated = dataRef.current.updatedAt ?? 0;
+
+    if (isInitial || cloudUpdated > localUpdated) {
+      setData(res.data);
+    }
+    setSyncStatus('synced');
+  };
+
+  // Initial cloud sync + 5s polling + focus refresh
+  useEffect(() => {
+    pullFromCloud(true);
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        pullFromCloud(false);
+      }
+    }, 5000);
+
+    const handleFocus = () => pullFromCloud(false);
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleFocus);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleFocus);
+    };
+  }, []);
 
   // Apply theme attribute
   useEffect(() => {
@@ -187,7 +269,7 @@ export function App() {
   }, [data]);
 
   const updateTodayLog = (updater: (prev: DailyLog) => DailyLog) => {
-    setData((prev) => {
+    applyLocalChange((prev) => {
       const current = getOrCreateLog(prev, todayKey);
       return {
         ...prev,
@@ -200,7 +282,7 @@ export function App() {
   };
 
   const updateSettings = (updater: (prev: AppSettings) => AppSettings) => {
-    setData((prev) => ({
+    applyLocalChange((prev) => ({
       ...prev,
       settings: updater(prev.settings),
     }));
@@ -309,19 +391,56 @@ export function App() {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={data.settings.theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
-          onClick={() =>
-            updateSettings((prev) => ({
-              ...prev,
-              theme: prev.theme === 'light' ? 'dark' : 'light',
-            }))
-          }
-        >
-          {data.settings.theme === 'light' ? <Moon size={18} /> : <Sun size={18} color="var(--gold)" />}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => pullFromCloud(false)}
+            title="Sincronizar agora"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '6px 10px',
+              borderRadius: 999,
+              border: '1px solid var(--border)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-muted)',
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background:
+                  syncStatus === 'synced'
+                    ? 'var(--emerald)'
+                    : syncStatus === 'syncing'
+                      ? 'var(--gold)'
+                      : 'var(--danger)',
+              }}
+            />
+            {syncStatus === 'synced' ? 'Sincronizado' : syncStatus === 'syncing' ? 'Salvando...' : 'Offline'}
+            <RefreshCw size={11} />
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={data.settings.theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
+            onClick={() =>
+              updateSettings((prev) => ({
+                ...prev,
+                theme: prev.theme === 'light' ? 'dark' : 'light',
+              }))
+            }
+          >
+            {data.settings.theme === 'light' ? <Moon size={18} /> : <Sun size={18} color="var(--gold)" />}
+          </button>
+        </div>
       </header>
 
       {/* In-app active reminder banner */}
@@ -477,8 +596,8 @@ export function App() {
             data={data}
             onUpdateSettings={updateSettings}
             onImportData={(imported) => {
-              setData(imported);
-              setToastMsg('Backup restaurado com sucesso');
+              applyLocalChange(() => imported);
+              setToastMsg('Backup restaurado e sincronizado');
             }}
           />
         )}

@@ -103,6 +103,7 @@ export interface DailyLog {
 
 export interface AppData {
   version: number;
+  updatedAt?: number;
   settings: AppSettings;
   logs: Record<string, DailyLog>; // keyed by YYYY-MM-DD
 }
