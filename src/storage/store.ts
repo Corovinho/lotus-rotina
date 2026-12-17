@@ -16,6 +16,41 @@ import {
 } from '../utils/date';
 
 const STORAGE_KEY = 'lotus_rotina_data_v1';
+const SAFETY_BACKUP_KEY = 'lotus_rotina_safety_backup_v1';
+
+export function hasLogActivity(log?: DailyLog): boolean {
+  if (!log) return false;
+  return (
+    log.waterMl > 0 ||
+    log.waterEntries.length > 0 ||
+    Object.keys(log.medLogs || {}).length > 0 ||
+    Object.keys(log.mealLogs || {}).length > 0 ||
+    Boolean(log.workoutLog?.completed) ||
+    Boolean(log.workoutLog?.cardioDone) ||
+    Object.keys(log.workoutLog?.exercises || {}).length > 0
+  );
+}
+
+export function mergeMissingLocalLogs(local: AppData, cloud: AppData): { merged: AppData; hadLocalAdditions: boolean } {
+  const mergedLogs: Record<string, DailyLog> = { ...(cloud.logs || {}) };
+  let hadLocalAdditions = false;
+
+  for (const [dateKey, localLog] of Object.entries(local.logs || {})) {
+    if (hasLogActivity(localLog) && !hasLogActivity(mergedLogs[dateKey])) {
+      mergedLogs[dateKey] = localLog;
+      hadLocalAdditions = true;
+    }
+  }
+
+  return {
+    merged: {
+      ...cloud,
+      logs: mergedLogs,
+      updatedAt: hadLocalAdditions ? Date.now() : cloud.updatedAt,
+    },
+    hadLocalAdditions,
+  };
+}
 
 export function loadAppData(): AppData {
   try {
@@ -59,7 +94,11 @@ export function loadAppData(): AppData {
 
 export function saveAppData(data: AppData): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const serialized = JSON.stringify(data);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    if (Object.values(data.logs || {}).some((l) => hasLogActivity(l))) {
+      localStorage.setItem(SAFETY_BACKUP_KEY, serialized);
+    }
   } catch {
     // Ignore storage quota errors gracefully
   }

@@ -26,12 +26,14 @@ import { playGentleChime } from '../utils/sound';
 interface HistorySettingsViewProps {
   data: AppData;
   onUpdateSettings: (updater: (prev: AppSettings) => AppSettings) => void;
+  onCompletePastDay: (dateKey: string) => void;
   onImportData: (newData: AppData) => void;
 }
 
 export const HistorySettingsView: React.FC<HistorySettingsViewProps> = ({
   data,
   onUpdateSettings,
+  onCompletePastDay,
   onImportData,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -275,28 +277,47 @@ export const HistorySettingsView: React.FC<HistorySettingsViewProps> = ({
                 </div>
 
                 {log && summary ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 12 }} className="tabular-nums">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.waterDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
-                      <Droplets size={13} />
-                      {log.waterMl}ml
-                    </span>
-                    {summary.medsTotalCount > 0 && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.medsDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
-                        <Pill size={13} />
-                        {summary.medsCompletedCount}/{summary.medsTotalCount}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }} className="tabular-nums">
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.waterDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
+                        <Droplets size={13} />
+                        {log.waterMl}ml
                       </span>
-                    )}
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.mealsDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
-                      <Utensils size={13} />
-                      {summary.mealsCompletedCount}/{summary.mealsTotalCount}
-                    </span>
-                    {!summary.isRestDay && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.workoutDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
-                        <Dumbbell size={13} />
-                        {summary.workoutDone ? <Check size={13} /> : '—'}
+                      {summary.medsTotalCount > 0 && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.medsDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
+                          <Pill size={13} />
+                          {summary.medsCompletedCount}/{summary.medsTotalCount}
+                        </span>
+                      )}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.mealsDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
+                        <Utensils size={13} />
+                        {summary.mealsCompletedCount}/{summary.mealsTotalCount}
                       </span>
+                      {!summary.isRestDay && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: summary.workoutDone ? 'var(--emerald)' : 'var(--text-muted)' }}>
+                          <Dumbbell size={13} />
+                          {summary.workoutDone ? <Check size={13} /> : '—'}
+                        </span>
+                      )}
+                    </div>
+                    {!summary.allDone && dateKey !== todayKey && (
+                      <button
+                        type="button"
+                        className="btn btn-soft btn-sm"
+                        onClick={() => onCompletePastDay(dateKey)}
+                      >
+                        Concluir
+                      </button>
                     )}
                   </div>
+                ) : dateKey !== todayKey ? (
+                  <button
+                    type="button"
+                    className="btn btn-soft btn-sm"
+                    onClick={() => onCompletePastDay(dateKey)}
+                  >
+                    Marcar dia
+                  </button>
                 ) : (
                   <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</span>
                 )}

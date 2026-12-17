@@ -21,6 +21,8 @@ import {
   computeDailyProgress,
   getOrCreateLog,
   loadAppData,
+  mergeMissingLocalLogs,
+  resolveWorkoutForDate,
   saveAppData,
 } from './storage/store';
 import { fetchCloudState, pushCloudState } from './storage/cloudSync';
@@ -107,7 +109,13 @@ export function App() {
     const localUpdated = dataRef.current.updatedAt ?? 0;
 
     if (isInitial || cloudUpdated > localUpdated) {
-      setData(res.data);
+      const { merged, hadLocalAdditions } = mergeMissingLocalLogs(dataRef.current, res.data);
+      setData(merged);
+      if (hadLocalAdditions) {
+        const pushRes = await pushCloudState(merged);
+        setSyncStatus(pushRes.ok ? 'synced' : 'offline');
+        return;
+      }
     }
     setSyncStatus('synced');
   };
@@ -362,6 +370,79 @@ export function App() {
     setLiveAlert(null);
   };
 
+  const handleCompletePastDay = (dateKey: string) => {
+    const plan = resolveWorkoutForDate(data.settings, dateKey);
+    const nowIso = new Date().toISOString();
+
+    applyLocalChange((prev) => {
+      const current = getOrCreateLog(prev, dateKey);
+
+      const nextMedLogs = { ...current.medLogs };
+      for (const med of prev.settings.medications) {
+        if (!med.active) continue;
+        for (const t of med.times) {
+          const k = `${med.id}__${t}`;
+          if (!nextMedLogs[k]?.takenAt) {
+            nextMedLogs[k] = { takenAt: nowIso };
+          }
+        }
+      }
+
+      const nextMealLogs = { ...current.mealLogs };
+      for (const meal of prev.settings.meals) {
+        if (!meal.enabled) continue;
+        if (!nextMealLogs[meal.id]?.doneAt) {
+          nextMealLogs[meal.id] = { doneAt: nowIso };
+        }
+      }
+
+      const nextExercises = { ...current.workoutLog.exercises };
+      if (plan.template) {
+        for (const ex of plan.template.exercises) {
+          nextExercises[ex.id] = {
+            setsDone: Array.from({ length: ex.sets }, () => true),
+            completed: true,
+            load: nextExercises[ex.id]?.load ?? ex.lastLoad ?? '',
+          };
+        }
+      }
+
+      return {
+        ...prev,
+        logs: {
+          ...prev.logs,
+          [dateKey]: {
+            ...current,
+            waterMl: Math.max(current.waterMl, prev.settings.waterGoalMl),
+            waterEntries:
+              current.waterMl >= prev.settings.waterGoalMl
+                ? current.waterEntries
+                : [
+                    ...current.waterEntries,
+                    {
+                      id: `w-retro-${dateKey}`,
+                      amountMl: Math.max(0, prev.settings.waterGoalMl - current.waterMl),
+                      timestamp: nowIso,
+                    },
+                  ],
+            medLogs: nextMedLogs,
+            mealLogs: nextMealLogs,
+            workoutLog: {
+              ...current.workoutLog,
+              cardioDone: Boolean(plan.cardio),
+              completed: true,
+              completedAt: nowIso,
+              exercises: nextExercises,
+            },
+            celebrated: true,
+          },
+        },
+      };
+    });
+
+    setToastMsg('Dia marcado como concluído!');
+  };
+
   const handleNavigate = (tab: MainTab, sub?: 'water' | 'meds' | 'meals') => {
     setActiveTab(tab);
     if (sub) setHealthSubTab(sub);
@@ -595,6 +676,7 @@ export function App() {
           <HistorySettingsView
             data={data}
             onUpdateSettings={updateSettings}
+            onCompletePastDay={handleCompletePastDay}
             onImportData={(imported) => {
               applyLocalChange(() => imported);
               setToastMsg('Backup restaurado e sincronizado');
